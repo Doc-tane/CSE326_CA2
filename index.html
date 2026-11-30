@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Planning Platform</title>
+    <style>
+        body {
+            background-color: rgb(255, 240, 245);
+            font-family: 'Times New Roman', Times, serif;
+            margin: 20px;
+        }
+        header {
+            text-align: center;
+            text-shadow: 1px 1px 2px rgb(128, 128, 128);
+        }
+        h1 {
+            font-size: xxx-large;
+            text-decoration: underline;
+            color: rgb(72, 61, 139);
+        }
+        fieldset {
+            background-color: lightyellow;
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 2px solid rgb(2, 2, 2);
+        }
+        legend {
+            font-size: x-large;
+            font-weight: bold;
+            border: 2px solid black;
+            color: rgb(240, 248, 255);
+            background-color: rgb(128, 128, 128);
+            padding: 2px 10px;
+        }
+        table, th, td {
+            border: 2px solid rgb(3, 3, 3);
+            background-color: rgb(240, 248, 255);
+            border-collapse: collapse;
+            padding: 8px;
+            width: 100%;
+            text-align: left;
+        }
+        th {
+            background-color: rgb(173, 216, 230);
+        }
+        button, .btn {
+            font-weight: bold;
+            background-color:rgb(231, 164, 6);
+            border: 2px solid black;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: rgb(255, 217, 0);
+        }
+        .report-box {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .card {
+            border: 2px solid black;
+            background-color: rgb(240, 248, 255);
+            padding: 10px;
+            font-weight: bold;
+            flex: 1;
+            text-align: center;
+        }
+        #msgBox {
+            text-align: center;
+            font-weight: bold;
+            color: rgb(0, 104, 0);
+            font-size: large;
+            margin-bottom: 10px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>CentralEvent Hub</h1>
+        <p>Centralized Role-Based Event Planning & Booking Platform</p>
+    </header>
+
+    <!-- Notification / Confirmation Display -->
+    <div id="msgBox">Welcome! Please login or switch roles below.</div>
+
+    <main>
+        <!-- 1. LOGIN & ROLE ACCESS SECTION -->
+        <section>
+            <fieldset>
+                <legend>User Login & Role Selection</legend>
+                <form onsubmit="loginUser(event)">
+                    <label>Username:</label>
+                    <input type="text" id="username" required placeholder="Enter name">
+                    
+                    <label>Email:</label>
+                    <input type="email" id="useremail" required placeholder="user@mail.com">
+                    
+                    <label>Select Role:</label>
+                    <select id="userrole">
+                        <option value="admin">Admin (Organizer)</option>
+                        <option value="client">Client (Attendee)</option>
+                    </select>
+                    
+                    <input type="submit" class="btn" value="Login / Switch Role">
+                </form>
+            </fieldset>
+        </section>
+
+        <!-- 2. DASHBOARD & BASIC REPORTS SECTION -->
+        <section>
+            <fieldset>
+                <legend>Dashboard & Status Report (<span id="currentRoleText">Admin View</span>)</legend>
+                <div class="report-box">
+                    <div class="card">Total Events: <span id="repEvents">0</span></div>
+                    <div class="card">Total Bookings: <span id="repBookings">0</span></div>
+                    <div class="card">Approved: <span id="repApproved">0</span></div>
+                    <div class="card">Pending: <span id="repPending">0</span></div>
+                </div>
+            </fieldset>
+        </section>
+
+        <!-- 3. ADMIN ONLY: CREATE / UPDATE EVENT (CRUD) -->
+        <section id="adminSection">
+            <fieldset>
+                <legend>Admin: Add or Update Event (CRUD)</legend>
+                <form onsubmit="saveEvent(event)">
+                    <input type="hidden" id="editIndex" value="-1">
+                    
+                    <label>Event Title:</label><br>
+                    <input type="text" id="evTitle" required><br><br>
+                    
+                    <label>Category:</label><br>
+                    <select id="evCategory">
+                        <option value="Conference">Conference</option>
+                        <option value="Workshop">Workshop</option>
+                        <option value="Cultural">Cultural</option>
+                    </select><br><br>
+                    
+                    <label>Event Date:</label><br>
+                    <input type="date" id="evDate" required><br><br>
+                    
+                    <label>Total Seats:</label><br>
+                    <input type="number" id="evSeats" min="1" required><br><br>
+                    
+                    <input type="submit" class="btn" id="saveBtn" value="Save Event">
+                </form>
+            </fieldset>
+        </section>
+
+        <!-- 4. SHARED: EVENTS DIRECTORY & SEARCH/FILTER -->
+        <section>
+            <fieldset>
+                <legend>Events Directory (Search & Filter)</legend>
+                <label>Search by Title:</label>
+                <input type="text" id="searchBox" onkeyup="renderAll()" placeholder="Type event name...">
+                
+                <label>Filter Category:</label>
+                <select id="filterCat" onchange="renderAll()">
+                    <option value="All">All Categories</option>
+                    <option value="Conference">Conference</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="Cultural">Cultural</option>
+                </select>
+                <br><br>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Seats</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eventTableBody"></tbody>
+                </table>
+            </fieldset>
+        </section>
+
+        <!-- 5. WORKFLOW: BOOKINGS & STATUS TRACKING -->
+        <section>
+            <fieldset>
+                <legend>Booking Requests & Status Tracking</legend>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Client Name</th>
+                            <th>Event Booked</th>
+                            <th>Status</th>
+                            <th>Manage Workflow</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookingTableBody"></tbody>
+                </table>
+            </fieldset>
+        </section>
+    </main>
+
+    <script>
+        // --- Predefined data as arrays ---
+        let currentRole = "admin";
+        let currentUser = "AdminUser";
+
+        let events = [
+            { title: "AI Tech Summit", category: "Conference", date: "2026-11-20", seats: 50 },
+            { title: "Web Dev Bootcamp", category: "Workshop", date: "2026-11-25", seats: 30 }
+        ];
+
+        let bookings = [
+            { client: "Rahul", eventTitle: "AI Tech Summit", status: "Pending" }
+        ];
+
+        // --- 1. LOGIN & ROLE ACCESS ---
+        function loginUser(e) {
+            e.preventDefault();
+            let name = document.getElementById("username").value.trim();
+            
+            // Basic Validation: Name must be at least 3 letters
+            if (name.length < 3) {
+                alert("Validation Error: Username must be at least 3 characters!");
+                return;
+            }
+
+            currentUser = name;
+            currentRole = document.getElementById("userrole").value;
+            document.getElementById("currentRoleText").innerText = currentRole.toUpperCase() + " (" + currentUser + ")";
+
+            // Show/Hide Admin CRUD Form based on role
+            let adminSec = document.getElementById("adminSection");
+            if (currentRole === "admin") {
+                adminSec.classList.remove("hidden");
+            } else {
+                adminSec.classList.add("hidden");
+            }
+
+            notify("Logged in successfully as " + currentUser + " (" + currentRole + ")");
+            renderAll();
+        }
+
+        // --- 2. ADMIN CRUD OPERATIONS (Add, Edit, Delete) ---
+        function saveEvent(e) {
+            e.preventDefault();
+            let title = document.getElementById("evTitle").value;
+            let category = document.getElementById("evCategory").value;
+            let date = document.getElementById("evDate").value;
+            let seats = document.getElementById("evSeats").value;
+            let editIdx = parseInt(document.getElementById("editIndex").value);
+
+            if (editIdx === -1) {
+                // CREATE new event
+                events.push({ title: title, category: category, date: date, seats: seats });
+                notify("Event '" + title + "' added!");
+            } else {
+                // UPDATE existing event
+                events[editIdx] = { title: title, category: category, date: date, seats: seats };
+                document.getElementById("editIndex").value = -1;
+                document.getElementById("saveBtn").value = "Save Event";
+                notify("Event '" + title + "' updated!");
+            }
+
+            e.target.reset();
+            renderAll();
+        }
+
+        function editEvent(index) {
+            let ev = events[index];
+            document.getElementById("evTitle").value = ev.title;
+            document.getElementById("evCategory").value = ev.category;
+            document.getElementById("evDate").value = ev.date;
+            document.getElementById("evSeats").value = ev.seats;
+            document.getElementById("editIndex").value = index;
+            document.getElementById("saveBtn").value = "Update Event";
+        }
+
+        function deleteEvent(index) {
+            let removed = events.splice(index, 1);
+            notify("Deleted event: " + removed[0].title);
+            renderAll();
+        }
+
+        // --- 3. CLIENT BOOKING & ADMIN STATUS WORKFLOW ---
+        function bookEvent(index) {
+            let ev = events[index];
+            bookings.push({ client: currentUser, eventTitle: ev.title, status: "Pending" });
+            notify("Booking requested for '" + ev.title + "'! Status: Pending.");
+            renderAll();
+        }
+
+        function updateStatus(index, newStatus) {
+            bookings[index].status = newStatus;
+            notify("Booking status updated to: " + newStatus);
+            renderAll();
+        }
+
+        // --- 4. RENDER TABLES, SEARCH/FILTER & REPORTS ---
+        function renderAll() {
+            let searchText = document.getElementById("searchBox").value.toLowerCase();
+            let filterCat = document.getElementById("filterCat").value;
+            let evBody = document.getElementById("eventTableBody");
+            evBody.innerHTML = "";
+
+            // Render Events with Search & Filter
+            for (let i = 0; i < events.length; i++) {
+                let ev = events[i];
+                let matchesSearch = ev.title.toLowerCase().includes(searchText);
+                let matchesCat = (filterCat === "All" || ev.category === filterCat);
+
+                if (matchesSearch && matchesCat) {
+                    let actionButtons = "";
+                    if (currentRole === "admin") {
+                        actionButtons = `<button onclick="editEvent(${i})">Edit</button> 
+                                         <button onclick="deleteEvent(${i})">Delete</button>`;
+                    } else {
+                        actionButtons = `<button onclick="bookEvent(${i})">Book Event</button>`;
+                    }
+
+                    evBody.innerHTML += `<tr>
+                        <td>${ev.title}</td>
+                        <td>${ev.category}</td>
+                        <td>${ev.date}</td>
+                        <td>${ev.seats}</td>
+                        <td>${actionButtons}</td>
+                    </tr>`;
+                }
+            }
+
+            // Render Bookings & Status Workflow
+            let bkBody = document.getElementById("bookingTableBody");
+            bkBody.innerHTML = "";
+            let approvedCount = 0;
+            let pendingCount = 0;
+
+            for (let j = 0; j < bookings.length; j++) {
+                let bk = bookings[j];
+                if (bk.status === "Approved") approvedCount++;
+                if (bk.status === "Pending") pendingCount++;
+
+                let workflowBtns = "Wait for Admin";
+                if (currentRole === "admin") {
+                    workflowBtns = `<button onclick="updateStatus(${j}, 'Approved')">Approve</button>
+                                    <button onclick="updateStatus(${j}, 'Rejected')">Reject</button>`;
+                }
+
+                bkBody.innerHTML += `<tr>
+                    <td>${bk.client}</td>
+                    <td>${bk.eventTitle}</td>
+                    <td><b>${bk.status}</b></td>
+                    <td>${workflowBtns}</td>
+                </tr>`;
+            }
+
+            // Update Dashboard Report Counters
+            document.getElementById("repEvents").innerText = events.length;
+            document.getElementById("repBookings").innerText = bookings.length;
+            document.getElementById("repApproved").innerText = approvedCount;
+            document.getElementById("repPending").innerText = pendingCount;
+        }
+
+        function notify(message) {
+            document.getElementById("msgBox").innerText = "Notification: " + message;
+        }
+
+        // Initial load
+        renderAll();
+    </script>
+</body>
+</html>
